@@ -4,11 +4,11 @@ const path = require('path');
 
 async function main() {
 
-    const wnative = "0x87a851c652e5d772ba61ec320753c6349bb3c1e3"
-    const factoryV2 = "0xef6726076b6c155bcb05e2f85fd3b373e049ed4d"
-    const poolDeployer = "0xEC250E6856e14A494cb1f0abC61d72348c79F418"
-    const factoryV3 = "0x83D4a9Ea77a4dbA073cD90b30410Ac9F95F93E7C"
-    const posManager = "0x1Bfbf7721397f6e3bD1250dc44CbB6eaA10Ad1b2"
+    const wnative = "0xE30feDd158A2e3b13e9badaeABaFc5516e95e8C7"
+    const factoryV2 = "0xDE89D242bA372B238a266fc4b1e1f4a1A83Bb544"
+    const poolDeployer = "0xC75fbF81cc29d71589bE9D3c70E6a4eDC41Ac6BC"
+    const factoryV3 = "0xDeDB80903df19f9dB9b393eb66E07511CB9ABdA2"
+    const posManager = "0x31CF3EA5477EaCE016c6645Ca23B18e3C390B2b0"
 
     const SwapRouter02Factory = await hre.ethers.getContractFactory("SwapRouter02");
     const SwapRouter02 = await SwapRouter02Factory.deploy(factoryV2, poolDeployer, factoryV3, posManager, wnative);

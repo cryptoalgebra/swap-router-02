@@ -15,7 +15,7 @@ library SmartRouterPath {
     uint256 private constant FEE_SIZE = 3;
 
     /// @dev The offset of a single token address and pool fee
-    uint256 private constant NEXT_OFFSET = ADDR_SIZE + FEE_SIZE;
+    uint256 private constant NEXT_OFFSET = ADDR_SIZE + ADDR_SIZE + FEE_SIZE;
     /// @dev The offset of an encoded pool key
     uint256 private constant POP_OFFSET = NEXT_OFFSET + ADDR_SIZE;
     /// @dev The minimum length of an encoding that contains 2 or more pools
@@ -39,10 +39,13 @@ library SmartRouterPath {
     /// @notice Decodes the first pool in path
     /// @param path The bytes encoded swap path
     /// @return tokenA The first token of the given pool
+    /// @return deployer The deployer of the given pool
     /// @return tokenB The second token of the given pool
-    function decodeFirstPool(bytes memory path) internal pure returns (address tokenA, address tokenB, uint24 isV2) {
+    /// @return isV2 The flag indicating whether the pool is V2 or V3
+    function decodeFirstPool(bytes memory path) internal pure returns (address tokenA, address deployer, address tokenB, uint24 isV2) {
         tokenA = path.toAddress(0);
-        isV2 = path.toUint24(ADDR_SIZE);
+        deployer = path.toAddress(ADDR_SIZE);
+        isV2 = path.toUint24(ADDR_SIZE + ADDR_SIZE);
         tokenB = path.toAddress(NEXT_OFFSET);
     }
 

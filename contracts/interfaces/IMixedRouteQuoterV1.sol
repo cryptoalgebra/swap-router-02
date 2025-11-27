@@ -24,7 +24,15 @@ interface IMixedRouteQuoterV1 {
             uint256 v3SwapGasEstimate
         );
 
+    struct pathParams{
+        address tokenIn;
+        address deployer;
+        address tokenOut;
+        uint24 isV2;
+    }
+
     struct QuoteExactInputSingleV3Params {
+        address deployer;
         address tokenIn;
         address tokenOut;
         uint256 amountIn;

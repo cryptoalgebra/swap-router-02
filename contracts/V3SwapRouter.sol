@@ -31,10 +31,11 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
 
     /// @dev Returns the pool for the given token pair and fee. The pool contract may or may not exist.
     function getPool(
+        address deployer,
         address tokenA,
         address tokenB
     ) private view returns (IAlgebraPool) {
-        return IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(tokenA, tokenB)));
+        return IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(deployer, tokenA, tokenB)));
     }
 
     struct SwapCallbackData {
@@ -46,8 +47,8 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
     function algebraSwapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata _data) external override {
         require(amount0Delta > 0 || amount1Delta > 0); // swaps entirely within 0-liquidity regions are not supported
         SwapCallbackData memory data = abi.decode(_data, (SwapCallbackData));
-        (address tokenIn, address tokenOut) = data.path.decodeFirstPool();
-        CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
+        (address tokenIn, address deployer, address tokenOut) = data.path.decodeFirstPool();
+        CallbackValidation.verifyCallback(poolDeployer, deployer, tokenIn, tokenOut);
 
         (bool isExactInput, uint256 amountToPay) = amount0Delta > 0
             ? (tokenIn < tokenOut, uint256(amount0Delta))
@@ -78,11 +79,11 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
         if (recipient == Constants.MSG_SENDER) recipient = msg.sender;
         else if (recipient == Constants.ADDRESS_THIS) recipient = address(this);
 
-        (address tokenIn, address tokenOut) = data.path.decodeFirstPool();
+        (address tokenIn, address deployer, address tokenOut) = data.path.decodeFirstPool();
 
         bool zeroToOne = tokenIn < tokenOut;
 
-        (int256 amount0, int256 amount1) = getPool(tokenIn, tokenOut).swap(
+        (int256 amount0, int256 amount1) = getPool(deployer, tokenIn, tokenOut).swap(
             recipient,
             zeroToOne,
             amountIn.toInt256(),
@@ -112,7 +113,7 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
             params.recipient,
             params.limitSqrtPrice,
             SwapCallbackData({
-                path: abi.encodePacked(params.tokenIn, params.tokenOut), 
+                path: abi.encodePacked(params.tokenIn, params.deployer, params.tokenOut), 
                 payer: hasAlreadyPaid ? address(this) : msg.sender
             })
         );
@@ -132,7 +133,7 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
         }
 
         SwapCallbackData memory data = SwapCallbackData({
-            path: abi.encodePacked(params.tokenIn, params.tokenOut),
+            path: abi.encodePacked(params.tokenIn, params.deployer, params.tokenOut),
             payer: hasAlreadyPaid ? address(this) : msg.sender
         });
 
@@ -143,7 +144,7 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
 
         bool zeroToOne = params.tokenIn < params.tokenOut;
 
-        (int256 amount0, int256 amount1) = getPool(params.tokenIn, params.tokenOut).swapWithPaymentInAdvance(
+        (int256 amount0, int256 amount1) = getPool(params.deployer, params.tokenIn, params.tokenOut).swapWithPaymentInAdvance(
             msg.sender,
             recipient,
             zeroToOne,
@@ -167,7 +168,7 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
         bool hasAlreadyPaid;
         if (params.amountIn == Constants.CONTRACT_BALANCE) {
             hasAlreadyPaid = true;
-            (address tokenIn, ) = params.path.decodeFirstPool();
+            (address tokenIn, ,) = params.path.decodeFirstPool();
             params.amountIn = IERC20(tokenIn).balanceOf(address(this));
         }
 
@@ -212,11 +213,11 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
         if (recipient == Constants.MSG_SENDER) recipient = msg.sender;
         else if (recipient == Constants.ADDRESS_THIS) recipient = address(this);
 
-        (address tokenOut, address tokenIn) = data.path.decodeFirstPool();
+        (address tokenOut, address deployer, address tokenIn) = data.path.decodeFirstPool();
 
         bool zeroToOne = tokenIn < tokenOut;
 
-        (int256 amount0Delta, int256 amount1Delta) = getPool(tokenIn, tokenOut).swap(
+        (int256 amount0Delta, int256 amount1Delta) = getPool(deployer, tokenIn, tokenOut).swap(
             recipient,
             zeroToOne,
             -amountOut.toInt256(),
@@ -244,7 +245,7 @@ abstract contract V3SwapRouter is IV3SwapRouter, PeripheryPaymentsWithFeeExtende
             params.amountOut,
             params.recipient,
             params.limitSqrtPrice,
-            SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.tokenIn), payer: msg.sender})
+            SwapCallbackData({path: abi.encodePacked(params.tokenOut, params.deployer, params.tokenIn), payer: msg.sender})
         );
 
         require(amountIn <= params.amountInMaximum, 'Too much requested');

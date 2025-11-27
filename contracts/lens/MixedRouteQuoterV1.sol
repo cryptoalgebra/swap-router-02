@@ -41,10 +41,11 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
     }
 
     function getPool(
+        address deployer,
         address tokenA,
         address tokenB
     ) private view returns (IAlgebraPool) {
-        return IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(tokenA, tokenB)));
+        return IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(deployer, tokenA, tokenB)));
     }
 
     /// @dev Given an amountIn, fetch the reserves of the V2 pair and get the amountOut
@@ -64,14 +65,14 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
         int256 amount1Delta,
         bytes memory path
     ) external view override {
-        (address tokenIn, address tokenOut,) = path.decodeFirstPool();
-        CallbackValidation.verifyCallback(poolDeployer, tokenIn, tokenOut);
+        (address tokenIn, address deployer, address tokenOut,) = path.decodeFirstPool();
+        CallbackValidation.verifyCallback(poolDeployer, deployer, tokenIn, tokenOut);
 
         (bool isExactInput, , uint256 amountReceived) = amount0Delta > 0
             ? (tokenIn < tokenOut, uint256(amount0Delta), uint256(-amount1Delta))
             : (tokenOut < tokenIn, uint256(amount1Delta), uint256(-amount0Delta));
 
-        IAlgebraPool pool = getPool(tokenIn, tokenOut);
+        IAlgebraPool pool = getPool(deployer, tokenIn, tokenOut);
         (uint160 sqrtPriceX96After, int24 tickAfter, , , , ) = pool.globalState();
 
         if (isExactInput) {
@@ -144,7 +145,7 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
         )
     {
         bool zeroForOne = params.tokenIn < params.tokenOut;
-        IAlgebraPool pool = getPool(params.tokenIn, params.tokenOut);
+        IAlgebraPool pool = getPool(params.deployer, params.tokenIn, params.tokenOut);
 
         uint256 gasBefore = gasleft();
         try
@@ -155,7 +156,7 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
                 params.sqrtPriceLimitX96 == 0
                     ? (zeroForOne ? TickMath.MIN_SQRT_RATIO + 1 : TickMath.MAX_SQRT_RATIO - 1)
                     : params.sqrtPriceLimitX96,
-                abi.encodePacked(params.tokenIn, params.fee, params.tokenOut)
+                abi.encodePacked(params.tokenIn, params.deployer, params.fee, params.tokenOut)
             )
         {} catch (bytes memory reason) {
             gasEstimate = gasBefore - gasleft();
@@ -189,7 +190,7 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
 
         uint256 i = 0;
         while (true) {
-            (address tokenIn, address tokenOut, uint24 isV2) = path.decodeFirstPool();
+            (address tokenIn, address deployer, address tokenOut, uint24 isV2) = path.decodeFirstPool();
 
             if (isV2 != 0) {
                 bool stable = isV2 == 1 ? false : true;
@@ -206,6 +207,7 @@ contract MixedRouteQuoterV1 is IMixedRouteQuoterV1, IAlgebraSwapCallback, Periph
                 ) =
                     quoteExactInputSingleV3(
                         QuoteExactInputSingleV3Params({
+                            deployer: deployer,
                             tokenIn: tokenIn,
                             tokenOut: tokenOut,
                             fee: 0,

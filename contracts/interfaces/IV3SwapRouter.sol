@@ -10,6 +10,7 @@ import '@cryptoalgebra/integral-core/contracts/interfaces/callback/IAlgebraSwapC
 /// https://github.com/Uniswap/v3-periphery
 interface IV3SwapRouter is IAlgebraSwapCallback {
     struct ExactInputSingleParams {
+        address deployer;
         address tokenIn;
         address tokenOut;
         address recipient;
@@ -40,6 +41,7 @@ interface IV3SwapRouter is IAlgebraSwapCallback {
     function exactInput(ExactInputParams calldata params) external payable returns (uint256 amountOut);
 
     struct ExactOutputSingleParams {
+        address deployer;
         address tokenIn;
         address tokenOut;
         address recipient;

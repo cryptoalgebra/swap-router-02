@@ -54,6 +54,16 @@ export default {
     optimismKovan: {
       url: `https://kovan.optimism.io`,
     },
+    sonicTestnet: {
+      url: `https://rpc.testnet.soniclabs.com/`,
+      chainId: 64165,
+      accounts: [PK],
+    },
+    sonicMainnet: {
+      url: `https://rpc.soniclabs.com`,
+      chainId: 146,
+      accounts: [PK]
+    },
     optimism: {
       url: `https://mainnet.optimism.io`,
     },
@@ -69,6 +79,22 @@ export default {
         urls: {
           apiURL: 'https://www.oklink.com/api/v5/explorer/contract/verify-source-code-plugin/XLAYER_TESTNET',
           browserURL: 'https://www.oklink.com/xlayer-test',
+        },
+      },
+      {
+        network: 'sonicTestnet',
+        chainId: 64165,
+        urls: {
+          apiURL: 'https://api.routescan.io/v2/network/testnet/evm/64165/etherscan',
+          browserURL: 'https://routescan.io',
+        },
+      },
+      {
+        network: 'sonicMainnet',
+        chainId: 146,
+        urls: {
+          apiURL: 'https://api.sonicscan.org/api',
+          browserURL: 'https://sonicscan.org/',
         },
       },
     ]

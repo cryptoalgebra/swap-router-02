@@ -46,10 +46,11 @@ abstract contract OracleSlippage is IOracleSlippage, PeripheryImmutableState, Bl
 
     /// @dev Virtual function to get pool addresses that can be overridden in tests.
     function getPoolAddress(
+        address deployer,
         address tokenA,
         address tokenB
     ) internal view virtual returns (IAlgebraPool pool) {
-        pool = IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(tokenA, tokenB)));
+        pool = IAlgebraPool(PoolAddress.computeAddress(poolDeployer, PoolAddress.getPoolKey(deployer,tokenA, tokenB)));
     }
 
     /// @dev Returns the synthetic time-weighted average tick as of secondsAgo, as well as the current tick,
@@ -66,8 +67,8 @@ abstract contract OracleSlippage is IOracleSlippage, PeripheryImmutableState, Bl
         address previousTokenIn;
         for (uint256 i = 0; i < numPools; i++) {
             // this assumes the path is sorted in swap order
-            (address tokenIn, address tokenOut) = path.decodeFirstPool();
-            IAlgebraPool pool = getPoolAddress(tokenIn, tokenOut);
+            (address tokenIn, address deployer, address tokenOut) = path.decodeFirstPool();
+            IAlgebraPool pool = getPoolAddress(deployer, tokenIn, tokenOut);
 
             // get the average and current ticks for the current pool
             int256 averageTick;

@@ -28,6 +28,7 @@ contract OracleSlippageTest is OracleSlippage {
     }
 
     function getPoolAddress(
+        address deployer,
         address tokenA,
         address tokenB
     ) internal view override returns (IAlgebraPool pool) {

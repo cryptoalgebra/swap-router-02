@@ -35,6 +35,7 @@ interface IApproveAndCall {
     struct MintParams {
         address token0;
         address token1;
+        address deployer;
         int24 tickLower;
         int24 tickUpper;
         uint256 amount0Min;
